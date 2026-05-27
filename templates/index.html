@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Smart Campus Safety</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            background: #0a0f1c;
+            color: white;
+        }
+        .page {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+        /* HEADER */
+        .header {
+            padding: 15px 30px;
+            background: #0f172a;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #1f2b47;
+        }
+
+        .header h1 {
+            color: cyan;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 220px;
+            height: 100vh;
+            position: fixed;
+            background: #0f172a;
+            padding-top: 20px;
+        }
+
+        .sidebar button {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    color: #aaa;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+}
+        .sidebar button.active {
+    background: #1f2b47;
+    color: cyan;
+    border-left: 4px solid cyan;
+}
+
+        .sidebar button:hover {
+            background: #1f2b47;
+            color: cyan;
+        }
+
+        /* MAIN */
+        .main {
+            margin-left: 220px;
+            padding: 20px;
+        }
+
+        /* LIVE FEED */
+        .live-box {
+            border: 2px solid cyan;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 20px cyan;
+        }
+
+        /* ALERT PANEL */
+        .alert-panel {
+            background: #0f172a;
+            border-radius: 15px;
+            padding: 15px;
+            height: 500px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            background: #1f2b47;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-left: 5px solid red;
+            border-radius: 8px;
+        }
+
+        .status {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .live-text {
+            color: cyan;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0.3; }
+        }
+
+        .row {
+            display: flex;
+            gap: 20px;
+        }
+
+        .col {
+            flex: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <h1>🛡 AI SMART CAMPUS SAFETY</h1>
+    <h2 class="live-text" id="statusText">DASHBOARD</h2>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <button id="nav-dashboard" onclick="showPage('dashboardPage', this)">Dashboard</button>
+<button id="nav-live" onclick="showPage('livePage', this)">Live Feed</button>
+<button id="nav-analytics" onclick="showPage('analyticsPage', this)">Analytics</button>
+<button id="nav-settings" onclick="showPage('settingsPage', this)">Settings</button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="dashboardPage" class="page">
+
+        <div class="row">
+
+            <div class="col">
+                <h2>🎥 LIVE CCTV CAMERA</h2>
+                <div class="live-box">
+                    <img src="/video_feed" width="100%">
+                </div>
+            </div>
+
+            <div class="col">
+                <h2>🚨 ALERTS</h2>
+                <div class="alert-panel" id="alerts"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LIVE FEED -->
+    <div id="livePage" style="display:none;">
+        <h2>🎥 LIVE FEED</h2>
+        <div class="live-box">
+            <img src="/video_feed" width="100%">
+        </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="analyticsPage" style="display:none;">
+        <h2>📊 ANALYTICS</h2>
+        <div id="analyticsData"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="settingsPage" style="display:none;">
+        <h2>⚙ SETTINGS</h2>
+        <p>Camera: Active</p>
+        <button onclick="alert('System Reset')">Reset System</button>
+    </div>
+
+</div>
+
+<script>
+    let analyticsInterval;
+async function loadAlerts() {
+    const res = await fetch('/api/alerts');
+    const data = await res.json();
+
+    const alertDiv = document.getElementById("alerts");
+    alertDiv.innerHTML = "";
+
+    data.forEach(a => {
+        let color = a.type.includes("WEAPON") ? "red" :
+                    a.type.includes("CROWD") ? "orange" :
+                    "green";
+
+        alertDiv.innerHTML += `
+            <div class="alert-item" style="border-left-color:${color}">
+                <b>${a.type}</b><br>
+                <small>${a.time}</small>
+            </div>
+        `;
+    });
+}
+
+setInterval(loadAlerts, 2000);
+loadAlerts();
+
+async function loadAnalytics() {
+    const res = await fetch('/api/alerts');
+    const data = await res.json();
+
+    let html = "";
+
+    data.forEach(a => {
+        let color = a.type.includes("WEAPON") ? "red" :
+                    a.type.includes("CROWD") ? "orange" :
+                    "cyan";
+
+        html += `
+        <div class="alert-item" style="border-left:5px solid ${color}">
+            <b>${a.type}</b><br>
+            <small>${a.time}</small>
+        </div>`;
+    });
+
+    document.getElementById("analyticsData").innerHTML = html;
+}
+
+function showPage(pageId, element) {
+    const pages = ["dashboardPage", "livePage", "analyticsPage", "settingsPage"];
+
+    // Hide all pages
+    pages.forEach(p => {
+        document.getElementById(p).style.display = "none";
+    });
+
+    // Show selected page
+    document.getElementById(pageId).style.display = "block";
+
+    // Remove active from all
+    document.querySelectorAll(".sidebar button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+    const statusMap = {
+    dashboardPage: "DASHBOARD",
+    livePage: "LIVE FEED",
+    analyticsPage: "ANALYTICS",
+    settingsPage: "SETTINGS"
+};
+
+document.getElementById("statusText").innerText = statusMap[pageId];
+
+    // Add active to clicked
+    if (element) element.classList.add("active");
+
+    // Load analytics when needed
+    if (pageId === "analyticsPage") {
+    loadAnalytics();
+    analyticsInterval = setInterval(loadAnalytics, 3000);
+} else {
+    clearInterval(analyticsInterval);
+}
+}
+
+window.onload = () => {
+    showPage('dashboardPage', document.getElementById('nav-dashboard'));
+};
+</script>
+
+
+</body>
+</html>
